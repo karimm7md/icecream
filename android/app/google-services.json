@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "213734838428",
+    "project_id": "yasmine-ice-cream",
+    "storage_bucket": "yasmine-ice-cream.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:213734838428:android:d05cd0cdbfcac08a311d59",
+        "android_client_info": {
+          "package_name": "com.example.icecream_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVfL66sKEMHIBgNl8tuTUCSq2GjSRqXCM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

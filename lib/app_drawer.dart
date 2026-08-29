@@ -6,6 +6,8 @@ import 'expenses_screen.dart';
 import 'reps_screen.dart';
 import 'my_inventory_screen.dart';
 import 'user_role.dart';
+import 'credit_list_screen.dart';
+import 'freezers_screen.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -49,6 +51,22 @@ class AppDrawer extends StatelessWidget {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const MyInventoryScreen()));
             },
           ),
+          ListTile(
+  leading: const Icon(Icons.credit_score, color: Color(0xFF0891B2)),
+  title: const Text('كشف المديونيات'),
+  onTap: () {
+    Navigator.pop(context);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditListScreen()));
+  },
+),
+ListTile(
+  leading: const Icon(Icons.kitchen, color: Color(0xFF0891B2)),
+  title: const Text('تلاجاتي'),
+  onTap: () {
+    Navigator.pop(context);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const FreezersScreen()));
+  },
+),
           if (isAdmin) ...[
             ListTile(
               leading: const Icon(Icons.local_shipping, color: Color(0xFF0891B2)),

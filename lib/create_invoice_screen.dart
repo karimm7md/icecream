@@ -21,7 +21,10 @@ class InvoiceItem {
 }
 
 class CreateInvoiceScreen extends StatefulWidget {
-  const CreateInvoiceScreen({super.key});
+  final String? editDocId;
+  final Map<String, dynamic>? editData;
+
+  const CreateInvoiceScreen({super.key, this.editDocId, this.editData});
 
   @override
   State<CreateInvoiceScreen> createState() => _CreateInvoiceScreenState();
@@ -37,6 +40,31 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
   final _paidController = TextEditingController(text: '0');
   bool _isSaving = false;
 
+  bool get _isEditing => widget.editDocId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final data = widget.editData;
+    if (data != null) {
+      _customerId = data['customerId'];
+      _customerName = data['customerName'] ?? '';
+      _customerPhone = data['customerPhone'] ?? '';
+      _discountController.text = (data['discountPercent'] ?? 0).toString();
+      _paidController.text = (data['paid'] ?? 0).toString();
+      final items = (data['items'] as List?) ?? [];
+      for (var item in items) {
+        _items.add(InvoiceItem(
+          productId: item['productId'] ?? '',
+          name: item['name'] ?? '',
+          price: (item['price'] ?? 0).toDouble(),
+          buyPrice: (item['buyPrice'] ?? 0).toDouble(),
+          quantity: ((item['quantity'] ?? 1) as num).toInt(),
+        ));
+      }
+    }
+  }
+
   double get _subtotal => _items.fold(0, (sum, item) => sum + item.total);
   double get _discountPercent => double.tryParse(_discountController.text.trim()) ?? 0;
   double get _discountAmount => _subtotal * (_discountPercent / 100);
@@ -48,7 +76,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('فاتورة جديدة'),
+        title: Text(_isEditing ? 'تعديل الفاتورة' : 'فاتورة جديدة'),
         backgroundColor: const Color(0xFF0891B2),
         foregroundColor: Colors.white,
       ),
@@ -88,10 +116,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
                   textAlign: TextAlign.center,
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                 ),
               ),
             ],
@@ -105,10 +130,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             controller: _paidController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              suffixText: 'ج.م',
-            ),
+            decoration: const InputDecoration(border: OutlineInputBorder(), suffixText: 'ج.م'),
           ),
           const SizedBox(height: 8),
           _buildSummaryRow(
@@ -126,7 +148,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0891B2)),
               child: _isSaving
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('حفظ الفاتورة', style: TextStyle(color: Colors.white, fontSize: 16)),
+                  : Text(_isEditing ? 'حفظ التعديل' : 'حفظ الفاتورة', style: const TextStyle(color: Colors.white, fontSize: 16)),
             ),
           ),
         ],
@@ -139,10 +161,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
       onTap: _openCustomerPicker,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade400),
-          borderRadius: BorderRadius.circular(6),
-        ),
+        decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade400), borderRadius: BorderRadius.circular(6)),
         child: Row(
           children: [
             const Icon(Icons.person, color: Colors.grey),
@@ -150,9 +169,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             Expanded(
               child: Text(
                 _customerName.isEmpty ? 'اختار عميل' : _customerName,
-                style: TextStyle(
-                  color: _customerName.isEmpty ? Colors.grey : Colors.black,
-                ),
+                style: TextStyle(color: _customerName.isEmpty ? Colors.grey : Colors.black),
               ),
             ),
             const Icon(Icons.chevron_left, color: Colors.grey),
@@ -203,14 +220,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontSize: bold ? 15 : 13, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: bold ? 16 : 14,
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-              color: color,
-            ),
-          ),
+          Text(value, style: TextStyle(fontSize: bold ? 16 : 14, fontWeight: bold ? FontWeight.bold : FontWeight.normal, color: color)),
         ],
       ),
     );
@@ -243,13 +253,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             if (matches.isNotEmpty) {
               matches.first.quantity++;
             } else {
-              _items.add(InvoiceItem(
-                productId: productId,
-                name: name,
-                price: price,
-                buyPrice: buyPrice,
-                quantity: 1,
-              ));
+              _items.add(InvoiceItem(productId: productId, name: name, price: price, buyPrice: buyPrice, quantity: 1));
             }
           });
         },
@@ -259,78 +263,129 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
 
   Future<void> _saveInvoice() async {
     if (_customerName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('اختار عميل الأول')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اختار عميل الأول')));
       return;
     }
     if (_items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ضيف صنف واحد على الأقل')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ضيف صنف واحد على الأقل')));
       return;
     }
 
     setState(() => _isSaving = true);
 
     try {
-      final counterRef = FirebaseFirestore.instance.collection('meta').doc('invoiceCounter');
-      final invoiceNumber = await FirebaseFirestore.instance.runTransaction<int>((tx) async {
-        final snap = await tx.get(counterRef);
-        final current = (snap.data()?['count'] ?? 0) as int;
-        final next = current + 1;
-        tx.set(counterRef, {'count': next});
-        return next;
-      });
-
       final batch = FirebaseFirestore.instance.batch();
 
-      final invoiceRef = FirebaseFirestore.instance.collection('invoices').doc();
-      batch.set(invoiceRef, {
-        'invoiceNumber': invoiceNumber,
-        'customerId': _customerId,
-        'customerName': _customerName,
-        'customerPhone': _customerPhone,
-        'items': _items
-            .map((i) => {
-                  'productId': i.productId,
-                  'name': i.name,
-                  'price': i.price,
-                  'buyPrice': i.buyPrice,
-                  'quantity': i.quantity,
-                  'total': i.total,
-                })
-            .toList(),
-        'subtotal': _subtotal,
-        'discountPercent': _discountPercent,
-        'discountAmount': _discountAmount,
-        'total': _netTotal,
-        'paid': _paid,
-        'remaining': _remaining,
-        'createdAt': FieldValue.serverTimestamp(),
-        'createdBy': FirebaseAuth.instance.currentUser?.email ?? '',
-      });
+      if (_isEditing) {
+        final oldData = widget.editData!;
+        final oldItems = (oldData['items'] as List?) ?? [];
+        final oldCustomerId = oldData['customerId'] as String?;
+        final oldRemaining = (oldData['remaining'] ?? 0).toDouble();
 
-      for (final item in _items) {
-        final productRef = FirebaseFirestore.instance.collection('products').doc(item.productId);
-        batch.update(productRef, {'quantity': FieldValue.increment(-item.quantity)});
+        for (var item in oldItems) {
+          final productId = item['productId'];
+          if (productId == null || productId.toString().isEmpty) continue;
+          final qty = ((item['quantity'] ?? 0) as num).toInt();
+          final productRef = FirebaseFirestore.instance.collection('products').doc(productId);
+          batch.update(productRef, {'quantity': FieldValue.increment(qty)});
+        }
+
+        if (oldRemaining > 0 && oldCustomerId != null) {
+          final oldCustomerRef = FirebaseFirestore.instance.collection('customers').doc(oldCustomerId);
+          batch.update(oldCustomerRef, {'totalDebt': FieldValue.increment(-oldRemaining)});
+        }
+
+        for (final item in _items) {
+          final productRef = FirebaseFirestore.instance.collection('products').doc(item.productId);
+          batch.update(productRef, {'quantity': FieldValue.increment(-item.quantity)});
+        }
+
+        if (_remaining > 0 && _customerId != null) {
+          final customerRef = FirebaseFirestore.instance.collection('customers').doc(_customerId);
+          batch.update(customerRef, {'totalDebt': FieldValue.increment(_remaining)});
+        }
+
+        final invoiceRef = FirebaseFirestore.instance.collection('invoices').doc(widget.editDocId);
+        batch.update(invoiceRef, {
+          'customerId': _customerId,
+          'customerName': _customerName,
+          'customerPhone': _customerPhone,
+          'items': _items
+              .map((i) => {
+                    'productId': i.productId,
+                    'name': i.name,
+                    'price': i.price,
+                    'buyPrice': i.buyPrice,
+                    'quantity': i.quantity,
+                    'total': i.total,
+                  })
+              .toList(),
+          'subtotal': _subtotal,
+          'discountPercent': _discountPercent,
+          'discountAmount': _discountAmount,
+          'total': _netTotal,
+          'paid': _paid,
+          'remaining': _remaining,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+        await batch.commit();
+      } else {
+        final counterRef = FirebaseFirestore.instance.collection('meta').doc('invoiceCounter');
+        final invoiceNumber = await FirebaseFirestore.instance.runTransaction<int>((tx) async {
+          final snap = await tx.get(counterRef);
+          final current = (snap.data()?['count'] ?? 0) as int;
+          final next = current + 1;
+          tx.set(counterRef, {'count': next});
+          return next;
+        });
+
+        final invoiceRef = FirebaseFirestore.instance.collection('invoices').doc();
+        batch.set(invoiceRef, {
+          'invoiceNumber': invoiceNumber,
+          'customerId': _customerId,
+          'customerName': _customerName,
+          'customerPhone': _customerPhone,
+          'items': _items
+              .map((i) => {
+                    'productId': i.productId,
+                    'name': i.name,
+                    'price': i.price,
+                    'buyPrice': i.buyPrice,
+                    'quantity': i.quantity,
+                    'total': i.total,
+                  })
+              .toList(),
+          'subtotal': _subtotal,
+          'discountPercent': _discountPercent,
+          'discountAmount': _discountAmount,
+          'total': _netTotal,
+          'paid': _paid,
+          'remaining': _remaining,
+          'createdAt': FieldValue.serverTimestamp(),
+          'createdBy': FirebaseAuth.instance.currentUser?.email ?? '',
+        });
+
+        for (final item in _items) {
+          final productRef = FirebaseFirestore.instance.collection('products').doc(item.productId);
+          batch.update(productRef, {'quantity': FieldValue.increment(-item.quantity)});
+        }
+
+        if (_remaining > 0 && _customerId != null) {
+          final customerRef = FirebaseFirestore.instance.collection('customers').doc(_customerId);
+          batch.update(customerRef, {'totalDebt': FieldValue.increment(_remaining)});
+        }
+
+        await batch.commit();
       }
-
-      if (_remaining > 0 && _customerId != null) {
-        final customerRef = FirebaseFirestore.instance.collection('customers').doc(_customerId);
-        batch.update(customerRef, {'totalDebt': FieldValue.increment(_remaining)});
-      }
-
-      await batch.commit();
 
       if (mounted) {
         Navigator.pop(context);
+        if (_isEditing) Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حصل خطأ: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('حصل خطأ: $e')));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -360,12 +415,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
       maxChildSize: 0.9,
       builder: (context, scrollController) {
         return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 16,
-            right: 16,
-            top: 16,
-          ),
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
           child: Column(
             children: [
               Row(
@@ -381,15 +431,8 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
               ),
               if (_showAddForm) ...[
                 const SizedBox(height: 8),
-                TextField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'اسم العميل / المحل'),
-                ),
-                TextField(
-                  controller: _phoneController,
-                  decoration: const InputDecoration(labelText: 'رقم التليفون'),
-                  keyboardType: TextInputType.phone,
-                ),
+                TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'اسم العميل / المحل')),
+                TextField(controller: _phoneController, decoration: const InputDecoration(labelText: 'رقم التليفون'), keyboardType: TextInputType.phone),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
@@ -414,11 +457,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                 TextField(
                   controller: _searchController,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'ابحث بالاسم...',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالاسم...', border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 8),
                 Expanded(
@@ -501,12 +540,7 @@ class _ProductPickerSheet extends StatelessWidget {
                           title: Text(data['name'] ?? ''),
                           subtitle: Text('السعر: ${data['sellPrice']} ج.م | متاح: $qty'),
                           onTap: () {
-                            onSelected(
-                              docs[index].id,
-                              data['name'] ?? '',
-                              (data['sellPrice'] ?? 0).toDouble(),
-                              (data['buyPrice'] ?? 0).toDouble(),
-                            );
+                            onSelected(docs[index].id, data['name'] ?? '', (data['sellPrice'] ?? 0).toDouble(), (data['buyPrice'] ?? 0).toDouble());
                             Navigator.pop(context);
                           },
                         );

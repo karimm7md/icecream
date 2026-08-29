@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'invoice_pdf.dart';
+import 'create_invoice_screen.dart';
 
 class InvoiceDetailScreen extends StatelessWidget {
   final String docId;
@@ -29,6 +30,16 @@ class InvoiceDetailScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0891B2),
         foregroundColor: Colors.white,
         actions: [
+                  actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CreateInvoiceScreen(editDocId: docId, editData: data)),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.print),
             onPressed: () => printInvoicePdf(context, data),

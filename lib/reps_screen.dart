@@ -1,8 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:image_picker/image_picker.dart';
 
 class RepsScreen extends StatelessWidget {
   const RepsScreen({super.key});
@@ -40,7 +37,6 @@ class RepsScreen extends StatelessWidget {
               final email = data['email'] ?? '';
               final commissionPerUnit = (data['commissionPerUnit'] ?? 0).toDouble();
               final startDate = data['startDate'] as Timestamp?;
-              final photoUrl = data['photoUrl'] as String?;
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -51,11 +47,10 @@ class RepsScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
+                          const CircleAvatar(
                             radius: 26,
-                            backgroundColor: const Color(0xFF0891B2),
-                            backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
-                            child: photoUrl == null ? const Icon(Icons.person, color: Colors.white, size: 26) : null,
+                            backgroundColor: Color(0xFF0891B2),
+                            child: Icon(Icons.person, color: Colors.white, size: 26),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -196,8 +191,6 @@ class _RepFormDialogState extends State<_RepFormDialog> {
   late TextEditingController _emailController;
   late TextEditingController _commissionController;
   DateTime? _startDate;
-  File? _pickedImage;
-  String? _existingPhotoUrl;
   bool _isSaving = false;
 
   @override
@@ -211,15 +204,6 @@ class _RepFormDialogState extends State<_RepFormDialog> {
     _commissionController = TextEditingController(text: data != null ? (data['commissionPerUnit'] ?? 0).toString() : '');
     final ts = data?['startDate'] as Timestamp?;
     _startDate = ts?.toDate();
-    _existingPhotoUrl = data?['photoUrl'];
-  }
-
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (picked != null) {
-      setState(() => _pickedImage = File(picked.path));
-    }
   }
 
   @override
@@ -232,22 +216,6 @@ class _RepFormDialogState extends State<_RepFormDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: GestureDetector(
-                onTap: _pickImage,
-                child: CircleAvatar(
-                  radius: 36,
-                  backgroundColor: Colors.grey.shade200,
-                  backgroundImage: _pickedImage != null
-                      ? FileImage(_pickedImage!)
-                      : (_existingPhotoUrl != null ? NetworkImage(_existingPhotoUrl!) as ImageProvider : null),
-                  child: _pickedImage == null && _existingPhotoUrl == null
-                      ? const Icon(Icons.add_a_photo, color: Colors.grey)
-                      : null,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
             TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'اسم المندوب')),
             TextField(controller: _nationalIdController, decoration: const InputDecoration(labelText: 'الرقم القومي'), keyboardType: TextInputType.number),
             TextField(controller: _phoneController, decoration: const InputDecoration(labelText: 'رقم التليفون'), keyboardType: TextInputType.phone),
@@ -297,14 +265,6 @@ class _RepFormDialogState extends State<_RepFormDialog> {
     setState(() => _isSaving = true);
 
     try {
-      String? photoUrl = _existingPhotoUrl;
-
-      if (_pickedImage != null) {
-        final ref = FirebaseStorage.instance.ref().child('reps/${DateTime.now().millisecondsSinceEpoch}.jpg');
-        await ref.putFile(_pickedImage!);
-        photoUrl = await ref.getDownloadURL();
-      }
-
       final payload = {
         'name': name,
         'nationalId': _nationalIdController.text.trim(),
@@ -312,7 +272,6 @@ class _RepFormDialogState extends State<_RepFormDialog> {
         'email': _emailController.text.trim(),
         'commissionPerUnit': double.tryParse(_commissionController.text.trim()) ?? 0,
         'startDate': _startDate != null ? Timestamp.fromDate(_startDate!) : FieldValue.serverTimestamp(),
-        'photoUrl': photoUrl,
       };
 
       if (widget.docId != null) {

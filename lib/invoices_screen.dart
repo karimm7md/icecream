@@ -5,8 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 import 'invoice_pdf.dart';
 import 'invoice_detail_screen.dart';
 
-class InvoicesScreen extends StatelessWidget {
+class InvoicesScreen extends StatefulWidget {
   const InvoicesScreen({super.key});
+
+  @override
+  State<InvoicesScreen> createState() => _InvoicesScreenState();
+}
+
+class _InvoicesScreenState extends State<InvoicesScreen> {
+  final _searchController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -15,11 +22,11 @@ class InvoicesScreen extends StatelessWidget {
         stream: FirebaseFirestore.instance.collection('invoices').orderBy('createdAt', descending: true).snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final docs = snapshot.data!.docs;
+          final allDocs = snapshot.data!.docs;
 
           double totalToday = 0, collectedToday = 0, creditToday = 0;
           final now = DateTime.now();
-          for (var doc in docs) {
+          for (var doc in allDocs) {
             final data = doc.data() as Map<String, dynamic>;
             final ts = data['createdAt'] as Timestamp?;
             if (ts == null) continue;
@@ -31,10 +38,20 @@ class InvoicesScreen extends StatelessWidget {
             }
           }
 
+          final query = _searchController.text.trim();
+          final docs = query.isEmpty
+              ? allDocs
+              : allDocs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final name = (data['customerName'] ?? '').toString();
+                  final invNum = (data['invoiceNumber'] ?? '').toString();
+                  return name.contains(query) || invNum.contains(query);
+                }).toList();
+
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: Row(
                   children: [
                     Expanded(child: _statCard('إجمالي اليوم', '${totalToday.toStringAsFixed(0)} ج.م', Colors.blue)),
@@ -45,9 +62,28 @@ class InvoicesScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search, size: 18),
+                    hintText: 'ابحث باسم العميل أو رقم الفاتورة...',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
               Expanded(
                 child: docs.isEmpty
-                    ? const Center(child: Text('لسه مفيش فواتير\nدوس + عشان تعمل أول فاتورة', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)))
+                    ? Center(
+                        child: Text(
+                          query.isEmpty ? 'لسه مفيش فواتير\nدوس + عشان تعمل أول فاتورة' : 'مفيش نتائج مطابقة',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         itemCount: docs.length,
@@ -66,9 +102,7 @@ class InvoicesScreen extends StatelessWidget {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (_) => InvoiceDetailScreen(docId: docs[index].id, data: data),
-                                  ),
+                                  MaterialPageRoute(builder: (_) => InvoiceDetailScreen(docId: docs[index].id, data: data)),
                                 );
                               },
                               child: Padding(

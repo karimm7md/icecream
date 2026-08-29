@@ -30,7 +30,6 @@ class InvoiceDetailScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0891B2),
         foregroundColor: Colors.white,
         actions: [
-                  actions: [
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {

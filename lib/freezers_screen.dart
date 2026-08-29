@@ -265,39 +265,38 @@ class _FreezerFormDialogState extends State<_FreezerFormDialog> {
             const SizedBox(height: 6),
             SizedBox(
               width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: _isFetchingLocation ? null : _captureLocation,
-        icon: _isFetchingLocation
-            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.my_location, size: 16),
-        label: Text(_latitude == null ? 'احفظ موقعي الحالي' : 'تحديث لموقعي الحالي'),
-      ),
-    ),
-    const SizedBox(height: 6),
-    SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => PickLocationScreen(initialLat: _latitude, initialLng: _longitude),
+              child: OutlinedButton.icon(
+                onPressed: _isFetchingLocation ? null : _captureLocation,
+                icon: _isFetchingLocation
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.my_location, size: 16),
+                label: Text(_latitude == null ? 'احفظ موقعي الحالي' : 'تحديث لموقعي الحالي'),
+              ),
             ),
-          );
-          if (result != null) {
-            setState(() {
-              _latitude = result.latitude;
-              _longitude = result.longitude;
-            });
-          }
-        },
-        icon: const Icon(Icons.map, size: 16),
-        label: const Text('حدد الموقع يدويًا على الخريطة'),
-      ),
-    ),
-  ],
-),
-),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PickLocationScreen(initialLat: _latitude, initialLng: _longitude),
+                    ),
+                  );
+                  if (result != null) {
+                    setState(() {
+                      _latitude = result.latitude;
+                      _longitude = result.longitude;
+                    });
+                  }
+                },
+                icon: const Icon(Icons.map, size: 16),
+                label: const Text('حدد الموقع يدويًا على الخريطة'),
+              ),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),

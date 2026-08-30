@@ -17,7 +17,20 @@ class IceCreamApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    class IceCreamApp extends StatelessWidget {
-    }
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Ice Cream App',
+      // إعدادات اللغات لتفعيل مكتبة flutter_localizations
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('ar', ''), // دعم العربية
+        Locale('en', ''), // دعم الإنجليزية
+      ],
+      home: const AuthGate(), // توجيه المستخدم لصفحة الفحص
+    );
   }
 }

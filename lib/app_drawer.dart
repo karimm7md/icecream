@@ -8,6 +8,7 @@ import 'my_inventory_screen.dart';
 import 'user_role.dart';
 import 'credit_list_screen.dart';
 import 'freezers_screen.dart';
+import 'categories_screen.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -76,6 +77,14 @@ ListTile(
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const SuppliersScreen()));
               },
             ),
+            ListTile(
+  leading: const Icon(Icons.category, color: Color(0xFF0891B2)),
+  title: const Text('التصنيفات'),
+  onTap: () {
+    Navigator.pop(context);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesScreen()));
+  },
+),
             ListTile(
               leading: const Icon(Icons.receipt_long, color: Color(0xFF0891B2)),
               title: const Text('المصروفات'),

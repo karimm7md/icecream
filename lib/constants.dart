@@ -1,1 +1,1 @@
-const List<String> kUnits = ['قطعة', 'كوب', 'كيس', 'كرتونة'];
+const List<String> kUnits = ['قطعة', 'كوب', 'كيس', 'علبة'];

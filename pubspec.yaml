@@ -39,7 +39,7 @@ dependencies:
   geolocator: ^13.0.2
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
-  flutter:
+  flutter_localizations:
     sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.

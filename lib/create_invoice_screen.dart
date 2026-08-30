@@ -34,6 +34,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
   String? _customerId;
   String _customerName = '';
   String _customerPhone = '';
+  Stream<QuerySnapshot>? _lastVisitStream;
 
   final List<InvoiceItem> _items = [];
   final _discountController = TextEditingController(text: '0');
@@ -86,6 +87,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
           const Text('العميل', style: TextStyle(fontSize: 13, color: Colors.grey)),
           const SizedBox(height: 4),
           _buildCustomerPicker(),
+          if (_customerId != null) _buildLastVisitInfo(),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -179,6 +181,62 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
     );
   }
 
+  Widget _buildLastVisitInfo() {
+    _lastVisitStream ??= FirebaseFirestore.instance
+        .collection('invoices')
+        .where('customerId', isEqualTo: _customerId)
+        .orderBy('createdAt', descending: true)
+        .limit(1)
+        .snapshots();
+
+    return StreamBuilder<QuerySnapshot>(
+      stream: _lastVisitStream,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('أول فاتورة للعميل ده', style: TextStyle(fontSize: 11, color: Colors.blue)),
+          );
+        }
+
+        final data = snapshot.data!.docs.first.data() as Map<String, dynamic>;
+        final ts = data['createdAt'] as Timestamp?;
+        if (ts == null) return const SizedBox.shrink();
+
+        final lastDate = ts.toDate();
+        final daysSince = DateTime.now().difference(lastDate).inDays;
+        final dateStr = '${lastDate.year}-${lastDate.month.toString().padLeft(2, '0')}-${lastDate.day.toString().padLeft(2, '0')}';
+
+        final isOld = daysSince >= 15;
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isOld ? Colors.red.shade50 : Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                Icon(isOld ? Icons.warning_amber : Icons.history, size: 16, color: isOld ? Colors.red : Colors.grey.shade700),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    isOld
+                        ? 'آخر زيارة كانت من $daysSince يوم ($dateStr) — زمانها بقى!'
+                        : 'آخر زيارة: $dateStr (من $daysSince يوم)',
+                    style: TextStyle(fontSize: 12, color: isOld ? Colors.red.shade800 : Colors.grey.shade800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildItemRow(InvoiceItem item) {
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
@@ -236,6 +294,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
             _customerId = id;
             _customerName = name;
             _customerPhone = phone;
+            _lastVisitStream = null;
           });
         },
       ),
